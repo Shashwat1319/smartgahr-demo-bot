@@ -15,10 +15,10 @@ on:
       - "poller.py"
       - "bot.py"
       - "backup_bot.py"
-  # bonus recovery: agar chain kabhi toote toh hourly schedule se wapas
-  # (schedule events abhi GitHub bug se drop ho rahe hain - fix hone pe ye layer ON)
+  # bonus recovery: schedule AB DOBARA CHAL RAHA HAI (GitHub bug resolved Dec 29 night)
+  # sirf chain-failure recovery = 6 ghante me ek baar (zyada restart = state loss)
   schedule:
-    - cron: "23,53 * * * *"
+    - cron: "43 */6 * * *"
 
 permissions:
   actions: write      # khud ko workflow_dispatch karne ke liye
