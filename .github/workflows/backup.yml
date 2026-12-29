@@ -5,7 +5,7 @@ name: demo-bot-backup
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 jobs:
@@ -14,10 +14,10 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      # setup-python HATA diya: backup_bot.py pure stdlib hai,
+      # ubuntu-latest ka system python3 kaafi hai = ~10s faster per run
+      # (5-min cron = 288 runs/day; quota-safe rakhne ke liye runtime matter karta hai)
       - name: Poll + reply (skip if local alive)
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-        run: python backup_bot.py
+        run: python3 backup_bot.py

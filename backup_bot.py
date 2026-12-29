@@ -1,7 +1,7 @@
 """SmartGahr demo bot - CLOUD BACKUP poller (Level 3-C, Dec 29 2026).
 
 Local bot.py (Scheduled Task SmartGahrDemoBot) = PRIMARY: 2s replies.
-Ye script GitHub Actions cron (har 10 min) pe chalti hai aur SIRF tab
+Ye script GitHub Actions cron (har 5 min) pe chalti hai aur SIRF tab
 jawab deti hai jab local DOWN ho:
   - 409 Conflict = local long-poll chal raha hai = SKIP (exit 0, kuch nahi)
   - local down = pending updates milenge = reply + offset confirm
