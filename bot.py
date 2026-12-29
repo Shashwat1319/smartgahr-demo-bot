@@ -105,18 +105,20 @@ def line(i, p):
 # ---------------- replies ----------------
 
 WELCOME = (
-    "👋 Namaste! Main SmartGahr Deals Bot hoon.\n"
+    "👋 Namaste! Main SmartGahr Demo Assistant hoon.\n"
     "\n"
-    "🔥 Aaj ke LIVE deals dekhiye:\n"
-    "/deals — top 3 deals abhi\n"
-    "/price <product> — price check\n"
+    "Aapka business kya hai? Number likho:\n"
+    "1️⃣ Tiffin Service\n"
+    "2️⃣ Bakery / Cake Shop\n"
+    "3️⃣ Salon / Parlour\n"
+    "4️⃣ Gym / Fitness\n"
+    "5️⃣ Coaching / Tuition\n"
     "\n"
-    "💰 Sab deals verified | ⭐ rating checked\n"
-    "Aapke group/channel ke liye bhi ye bot chahiye?\n"
-    "→ Batana, setup me 1 din lagta hai! 🚀"
+    "Phir poochho: menu • price • timing • booking • offer\n"
+    "🔥 Full order demo: /tiffin /bakery /salon /gym /coaching"
 )
 
-HELP = "Commands: /start | /deals | /price <product name>"
+HELP = "Commands: /start | /tiffin /bakery /salon /gym /coaching | /deals | /price <product>"
 
 
 def reply_deals():
@@ -150,7 +152,7 @@ def handle(text):
     t = (text or "").strip()
     low = t.lower()
     if low.startswith("/start"):
-        return WELCOME
+        return BIZ_CHOOSE
     if low.startswith("/help"):
         return HELP
     if low.startswith("/deals"):
@@ -162,72 +164,327 @@ def handle(text):
     return None  # natural language -> reply_natural() (demo pitch answers)
 
 
-def reply_natural(text):
-    """Local-business demo answers for natural questions (no command needed).
-    Sample data = Track A pitch: client ko dikhao ki bot menu/price/delivery
-    kaise automatically handle karta hai."""
+# ---------------- universal business profiles (sab tarah ke client demo) ----------------
+
+BIZ_STATE = {}  # chat_id -> kind
+
+BIZ_ORDER = ["tiffin", "bakery", "salon", "gym", "coaching"]
+
+BIZ_LABELS = {
+    "tiffin": "🍱 Tiffin Service",
+    "bakery": "🍰 Bakery / Cake Shop",
+    "salon": "💇 Salon / Parlour",
+    "gym": "💪 Gym / Fitness",
+    "coaching": "📚 Coaching / Tuition",
+}
+
+BIZ_DIGITS = {"1": "tiffin", "2": "bakery", "3": "salon", "4": "gym", "5": "coaching"}
+
+BIZ_ALIASES = {
+    "tiffin": "tiffin", "dabba": "tiffin", "meal": "tiffin", "khana": "tiffin",
+    "bakery": "bakery", "cake": "bakery", "pastry": "bakery", "bakers": "bakery",
+    "salon": "salon", "parlour": "salon", "beauty": "salon", "hair": "salon",
+    "gym": "gym", "fitness": "gym", "workout": "gym", "yoga": "gym",
+    "coaching": "coaching", "tuition": "coaching", "classes": "coaching",
+    "institute": "coaching", "academy": "coaching", "school": "coaching",
+}
+
+BIZ_CHOOSE = (
+    "Namaste! 🙏 Main SmartGahr Demo Assistant hoon — ye bot bilkul "
+    "aapke business ke liye aise hi chalega.\n"
+    "\n"
+    "Apna business type choose karo (number likho):\n"
+    "1️⃣ Tiffin Service\n"
+    "2️⃣ Bakery / Cake Shop\n"
+    "3️⃣ Salon / Parlour\n"
+    "4️⃣ Gym / Fitness\n"
+    "5️⃣ Coaching / Tuition\n"
+    "\n"
+    "Phir poochho: menu • price • timing • delivery/booking • offer\n"
+    "🔥 Ya poora order demo: /tiffin /bakery /salon /gym /coaching"
+)
+
+# Shared sample answers (flavor per industry where it matters)
+_BIZ_COMMON = {
+    "address": "📍 ADDRESS (sample):\n[Aapka shop/branch address] + Google Maps auto-share bhi hota hai.",
+    "contact": "📞 CONTACT (sample):\n+91 XXXXX XXXXX\nYa yahin WhatsApp pe message bhi kar sakte hain!",
+    "who": ("Meri naam: SmartGahr Demo Assistant 🤖\n"
+            "Ye bot aapke business ke liye EXACTLY aise hi chalega — "
+            "bas aapka business naam, menu/services aur number daal denge. "
+            "Customer poochhega = turant jawab! 😊"),
+}
+
+BIZ_PROFILES = {
+    "tiffin": dict(_BIZ_COMMON,
+        greet=("Namaste! 🍱 Main aapke tiffin service ka automated assistant hoon — "
+               'in sabka 2 second me jawab deta hoon:\n\n'
+               '• "aaj ka menu kya hai"\n• "price kitna hai"\n'
+               '• "delivery kab hoti hai"\n• "timing kya hai"\n\n'
+               "Koi bhi poochho — turant jawab! 😊"),
+        menu=("🍱 AAJ KA MENU (sample):\n"
+              "• Dal Tadka + Rice + Roti (4) — ₹80\n"
+              "• Chole Bhature + Salad — ₹90\n"
+              "• Rajma Chawal + Raita — ₹85\n"
+              "• Paneer Sabzi + Roti (3) — ₹110\n\n"
+              "✅ Fresh banaya • 🚚 home delivery available"),
+        price=("💰 PRICE LIST (sample):\n"
+               "• Lunch thali — ₹80\n• Dinner thali — ₹85\n"
+               "• Weekly plan (12 meals) — ₹950\n• Monthly plan (30 meals) — ₹2,400\n\n"
+               "Monthly plan sabse sasta padta hai! 🎯"),
+        delivery=("🚚 DELIVERY (sample):\n"
+                  "• Subah 9–12 • Dopahar 12–4 • Shaam 4–8\n"
+                  "• 4 km radius = FREE delivery\n• Minimum order ₹150"),
+        timing="🕐 TIMING (sample):\nMonday–Sunday: 8 AM – 10 PM\nOrder 30 min pehle dein — fresh banega! 👍",
+        order=("✅ ORDER ke liye bas batao: kya chahiye + kitne logon ke liye + kab delivery.\n"
+               "Confirm = turant reply aayega!\n(Tiffin ke liye /tiffin = full order demo)"),
+        offer="🎉 OFFER (sample): Pehle month 10% OFF — code WELCOME10 🎉",
+    ),
+    "bakery": dict(_BIZ_COMMON,
+        greet=("Namaste! 🍰 Main aapke bakery ka automated assistant hoon — "
+               'flavour, price aur delivery sab yahin 2 second me:\n\n'
+               '• "cake ka menu kya hai"\n• "price kitna hai"\n'
+               '• "delivery kab milega"\n• "timing kya hai"\n\n'
+               "Koi bhi poochho — turant jawab! 😊"),
+        menu=("🍰 SAMPLE MENU:\n"
+              "• Black Forest Cake 1kg — ₹699\n• Red Velvet Cake 1kg — ₹749\n"
+              "• Choco Truffle Cake 1kg — ₹649\n• Pineapple Pastry 6 pcs — ₹420\n"
+              "• Cupcakes Box 12 pcs — ₹540\n\n✅ Fresh bake on order"),
+        price=("💰 PRICE LIST (sample):\n"
+               "• Eggless cake 1kg — ₹649 se\n• Designer/theme cake — ₹1,299 se\n"
+               "• Pastry box (6) — ₹420\n\n✅ Fair price — fake MRP nahi"),
+        delivery=("🚚 DELIVERY (sample):\n"
+                  "• Same-day delivery (order till 6 PM)\n"
+                  "• Slots: Subah 10–1 • Dopahar 1–5 • Shaam 5–9\n"
+                  "• 5 km free delivery"),
+        timing="🕐 TIMING (sample):\nMon–Sun: 9 AM – 9 PM\nAdvance order = better slot! 👍",
+        order=("✅ ORDER: flavour + kg + date batao — bot turant confirm karega.\n"
+               "(/bakery = pura step-by-step order demo)"),
+        offer="🎉 OFFER (sample): Pehla order 10% OFF — code WELCOME10 🎉",
+    ),
+    "salon": dict(_BIZ_COMMON,
+        greet=("Namaste! 💇 Main aapke salon ka automated assistant hoon — "
+               'services, price aur appointment sab yahin:\n\n'
+               '• "services kya kya hain"\n• "price kitna hai"\n'
+               '• "appointment kab hai"\n• "timing kya hai"\n\n'
+               "Koi bhi poochho — turant jawab! 😊"),
+        menu=("💇 SERVICES (sample):\n"
+              "• Gents Haircut + Beard Trim — ₹249\n• Ladies Haircut + Blow Dry — ₹599\n"
+              "• Facial Cleanup — ₹899\n• Bridal Makeup Trial — ₹2,499\n"
+              "• Hair Spa + Keratin — ₹1,799"),
+        price=("💰 RATE CARD (sample):\n"
+               "• Haircut (Gents) — ₹249\n• Facial Cleanup — ₹899\n"
+               "• Hair Spa — ₹1,799\n• Bridal Makeup — ₹2,499\n\n"
+               "✅ Transparent rate card — customer ko pehle pata"),
+        delivery=("📅 APPOINTMENT (sample):\n"
+                  "• Slot bolo: jaise \"Kal 11 AM\"\n• Bot turant confirm karega\n"
+                  "• Walk-in se pehle book = wait nahi"),
+        timing="🕐 TIMING (sample):\nTue–Sun: 10 AM – 8 PM (Mon band)\nApp slot pehle book karein 👍",
+        order=("✅ BOOKING: service + naam + slot batao — confirm turant!\n"
+               "(/salon = pura booking demo)"),
+        offer="🎉 OFFER (sample): First visit flat ₹100 OFF 🎉",
+    ),
+    "gym": dict(_BIZ_COMMON,
+        greet=("Namaste! 💪 Main aapke gym ka automated assistant hoon — "
+               'plans, trial aur timing sab yahin:\n\n'
+               '• "membership plan kya hai"\n• "price kitna hai"\n'
+               '• "free trial kab hai"\n• "timing kya hai"\n\n'
+               "Koi bhi poochho — turant jawab! 😊"),
+        menu=("💪 FACILITIES (sample):\n"
+              "• Cardio + Weights zone\n• CrossFit / functional area\n"
+              "• Diet plan guidance\n• Personal trainer (3x/week)\n"
+              "• Locker + shower"),
+        price=("💰 MEMBERSHIP (sample):\n"
+               "• Monthly — ₹1,200\n• Quarterly — ₹3,000\n"
+               "• Annual — ₹9,999\n• Free trial class — ₹0\n\n"
+               "Annual sabse sasta padta hai! 🎯"),
+        delivery=("📅 FREE TRIAL (sample):\n"
+                  "• \"Trial chahiye\" bolo — slot turant\n"
+                  "• Kal subah 6 AM ya shaam 7 PM\n• Koi payment nahi pehle"),
+        timing="🕐 TIMING (sample):\nMon–Sat: 5:30 AM – 10 PM\nSun: 7 AM – 1 PM",
+        order=("✅ JOIN: plan + start date batao — bot confirm + payment info bhejega.\n"
+               "(/gym = pura join demo)"),
+        offer="🎉 OFFER (sample): New Year — 20% OFF annual + FREE diet plan 🎉",
+    ),
+    "coaching": dict(_BIZ_COMMON,
+        greet=("Namaste! 📚 Main aapke coaching ka automated assistant hoon — "
+               'admission, fees aur batch sab yahin:\n\n'
+               '• "courses kya kya hain"\n• "fees kitna hai"\n'
+               '• "admission kab tak hai"\n• "batch timing kya hai"\n\n'
+               "Koi bhi poochho — turant jawab! 😊"),
+        menu=("📚 COURSES (sample):\n"
+              "• Class 6–10 (All subjects)\n• Commerce 11–12 + Accounts\n"
+              "• Competitive + Foundation batches\n• Online + Offline dono"),
+        price=("💰 FEES (sample):\n"
+               "• Class 6–8 — ₹700/mo\n• Class 9–10 — ₹900/mo\n"
+               "• Commerce 11–12 — ₹1,200/mo\n• Scholarship test — FREE\n\n"
+               "1 saal ka advance = 1 month FREE 🎯"),
+        delivery=("📅 ADMISSION / BATCH (sample):\n"
+                  "• \"Admission lena hai\" bolo — seat turant confirm\n"
+                  "• Batch: Subah 7–10 • Shaam 4–7\n• Demo class FREE"),
+        timing="🕐 TIMING (sample):\nMon–Sat: 8 AM – 8 PM (Sun band)\nBatch: subah 7–10 · shaam 4–7",
+        order=("✅ ADMISSION: class + naam + number batao — bot confirm karega.\n"
+               "(/coaching = pura admission demo)"),
+        offer="🎉 OFFER (sample): Admission 26-27 — FREE scholarship test + 10% early-bird 🎉",
+    ),
+}
+
+# Keyword -> profile key (ORDER matters: pehle wala jeetega)
+BIZ_KEYS = [
+    ("menu", ("menu", "aaj ka", "kya banaya", "special kya", "khaana kya", "khana kya",
+              "aaj kya", "services", "service list", "kya kya milta", "facilities",
+              "courses", "syllabus", "classes kya")),
+    ("price", ("price", "kitna", "rate", "charges", "fee", "fees", "cost", "padta hai",
+               "pricing", "kitne ka", "membership", "plan kya", "plans kya")),
+    ("delivery", ("deliver", "delivery", "pahunch", "kab tak aayega", "appointment",
+                  "booking", "book karna", "slot", "trial", "seat", "batch kab",
+                  "admission")),
+    ("timing", ("timing", "open", "khula", "close", "band kab", "hours", "kab tak",
+                "kab se", "kab chalu")),
+    ("address", ("address", "kahan par", "location", "map", "branch", "kidhar")),
+    ("contact", ("contact", "phone", "number", "call kar", "whatsapp number")),
+    ("order", ("order", "book ", "lagana hai", "chahiye", "lena hai", "lena ho",
+               "admission", "join", "enroll", "register", "subscribe")),
+    ("offer", ("offer", "discount", "sasta", "coupon", "promo", "free trial",
+               "scholarship", "cashback")),
+    ("who", ("kaun ho", "who are you", "bot ho", "aap kya ho", "tum kya ho",
+             "kya karte ho", "tumhara naam", "aapka naam", "kya naam", "naam kya")),
+]
+
+
+def _pick_biz(low):
+    """Message se business type guess karo (number ya keyword)."""
+    s = (low or "").strip().lower()
+    if s in BIZ_DIGITS:
+        return BIZ_DIGITS[s]
+    for alias, kind in BIZ_ALIASES.items():
+        if alias in s:
+            return kind
+    return None
+
+
+def _match_biz_key(low):
+    for key, kws in BIZ_KEYS:
+        if any(k in low for k in kws):
+            return key
+    return None
+
+
+def _biz_selected_reply(kind):
+    label = BIZ_LABELS[kind]
+    cmds = {"tiffin": "/tiffin", "bakery": "/bakery", "salon": "/salon",
+            "gym": "/gym", "coaching": "/coaching"}
+    return (
+        f"{label} select ho gaya ✅\n"
+        "\n"
+        "Ab poochho:\n"
+        "• menu / services kya hain\n"
+        "• price / fees kitna hai\n"
+        "• timing kab hai\n"
+        "• delivery / booking / admission kaise\n"
+        "• offer kya hai\n"
+        "\n"
+        f"🔥 Ya poora order demo: {cmds[kind]}"
+    )
+
+
+def reply_natural(text, chat_id=None):
+    """Universal demo answers — BIZ_STATE ke hisaab se industry-specific reply.
+    chat_id=None pe default = chooser (stateless callers safe)."""
     low = (text or "").strip().lower()
     if not low:
         return None
     words = low.replace("?", " ").replace("!", " ").replace(",", " ").split()
-    # greeting — word match (taaki 'chahiye' me 'hi' na pakad jaye)
+
+    # bare number = business selection (always allowed, switch bhi kar sakte ho)
+    if low in BIZ_DIGITS:
+        kind = BIZ_DIGITS[low]
+        if chat_id is not None:
+            BIZ_STATE[chat_id] = kind
+        return _biz_selected_reply(kind)
+
+    kind = BIZ_STATE.get(chat_id) if chat_id is not None else None
+
+    # no selection = pehle choose karwao (greeting bhi isi pe)
+    if kind is None:
+        if set(words) & {"change", "badlo", "dusra", "wapas"}:
+            return BIZ_CHOOSE
+        # keyword se direct pick (jaise "salon business hai") — sirf jab sawaal na ho
+        if "?" not in low and len(low) <= 30:
+            pick = _pick_biz(low)
+            if pick:
+                if chat_id is not None:
+                    BIZ_STATE[chat_id] = pick
+                return _biz_selected_reply(pick)
+        if set(words) & {"hi", "hii", "hello", "hey", "yo", "namaste", "namaskar", "salam"}:
+            return BIZ_CHOOSE
+        return BIZ_CHOOSE
+
+    # selection ke baad: switch ya QA
+    if set(words) & {"change", "badlo", "dusra", "wapas"}:
+        if chat_id is not None:
+            BIZ_STATE.pop(chat_id, None)
+        return BIZ_CHOOSE
+    prof = BIZ_PROFILES[kind]
     if set(words) & {"hi", "hii", "hello", "hey", "yo", "namaste", "namaskar", "salam"}:
-        return ("Namaste! 🙏 Main aapke business ka automated assistant hoon — "
-                "in sabka 2 second me jawab deta hoon:\n\n"
-                '• "aaj ka menu kya hai"\n'
-                '• "price kitna hai"\n'
-                '• "delivery kab hoti hai"\n'
-                '• "timing kya hai"\n\n'
-                "Koi bhi poochho — turant jawab! 😊")
-    if any(k in low for k in ("menu", "aaj ka", "kya banaya", "special kya", "khaana kya", "khana kya", "aaj kya milega")):
-        return ("🍱 AAJ KA MENU (sample):\n"
-                "• Dal Tadka + Rice + Roti (4) — ₹80\n"
-                "• Chole Bhature + Salad — ₹90\n"
-                "• Rajma Chawal + Raita — ₹85\n"
-                "• Paneer Sabzi + Roti (3) — ₹110\n\n"
-                "✅ Fresh banaya • 🚚 home delivery available")
-    if any(k in low for k in ("price", "kitna", "rate", "charges", "fee", "cost", "padta hai")):
-        return ("💰 PRICE LIST (sample):\n"
-                "• Lunch thali — ₹80\n"
-                "• Dinner thali — ₹85\n"
-                "• Weekly plan (12 meals) — ₹950\n"
-                "• Monthly plan (30 meals) — ₹2,400\n\n"
-                "Monthly plan sabse sasta padta hai! 🎯")
-    if any(k in low for k in ("deliver", "delivery", "pahunch", "kab tak aayega")):
-        return ("🚚 DELIVERY (sample):\n"
-                "• Subah 9–12 • Dopahar 12–4 • Shaam 4–8\n"
-                "• 4 km radius = FREE delivery\n"
-                "• Minimum order ₹150")
-    if any(k in low for k in ("timing", "open", "khula", "close", "band kab", "hours", "kab tak")):
-        return ("🕐 TIMING (sample):\n"
-                "Monday–Sunday: 8 AM – 10 PM\n"
-                "Order 30 min pehle dein — fresh banega! 👍")
-    if any(k in low for k in ("address", "kahan par", "location", "map", "nikalte kahan")):
-        return ("📍 ADDRESS (sample):\n[Shop address yahan] + Google Maps auto-share bhi hota hai.")
-    if any(k in low for k in ("contact", "phone", "number", "call kar", "whatsapp number")):
-        return ("📞 CONTACT (sample):\n+91 XXXXX XXXXX\nYa yahin WhatsApp pe order bhi le sakte hain!")
-    if any(k in low for k in ("order", "book", "lagana hai", "chahiye", "lena hai", "lena ho")):
-        return ("✅ ORDER ke liye bas batao: kya chahiye + kitne logon ke liye + kab delivery.\n"
-                "Confirm = turant reply aayega!")
-    if any(k in low for k in ("offer", "discount", "sasta", "coupon", "promo")):
-        return ("🎉 OFFER (sample): Pehle month 10% OFF — code WELCOME10 🎉")
-    if any(k in low for k in ("name", "naam", "tumhara naam", "aapka naam", "kya naam")):
-        return ("Meri naam: SmartGahr Demo Assistant 🤖\n"
-                "Aapke business ke liye ye bot EXACTLY aise hi kaam karega — "
-                "bas aapka business naam, menu aur number daal denge. "
-                "Customer poochhega = turant jawab! 😊")
-    if any(k in low for k in ("kaun ho", "who are you", "bot ho", "aap kya ho", "tum kya ho", "kya karte ho")):
-        return ("Main aapke business ka smart assistant hoon! 🤖\n"
-                "Menu, price, delivery aur orders — sab yahin automatic ho jaata hai.")
-    return None
+        return prof["greet"]
+    key = _match_biz_key(low)
+    if key:
+        return prof[key]
+    return (
+        f"🤔 Samajh nahi aaya — {BIZ_LABELS[kind]} ke liye ye poochh sakte ho:\n\n"
+        '• "menu kya hai"  • "price kitna hai"\n'
+        '• "timing kya hai"  • "booking kaise hogi"\n'
+        '• "offer kya hai"\n\n'
+        "Ya /start = business badlo."
+    )
 
 
 # ---------------- local-business demo (Track A Touch-2) ----------------
 
 DEMO_STATE = {}          # chat_id -> {step, item, qty, date, slot, kind}
 DEMO_KINDS = {
-    "bakery": "🍰 Bakery — Cake Demo Order",
-    "salon":  "💇 Salon — Service Demo Order",
+    "tiffin":    "🍱 Tiffin — Demo Order",
+    "bakery":    "🍰 Bakery — Cake Demo Order",
+    "salon":     "💇 Salon — Service Demo Order",
+    "gym":       "💪 Gym — Demo Join",
+    "coaching":  "📚 Coaching — Demo Admission",
+}
+DEMO_ITEMS = {
+    "tiffin": [
+        "Dal Tadka + Roti (4) — ₹80",
+        "Chole Bhature + Salad — ₹90",
+        "Rajma Chawal + Raita — ₹85",
+        "Paneer Sabzi + Roti (3) — ₹110",
+        "Weekly plan (12 meals) — ₹950",
+    ],
+    "bakery": [
+        "Black Forest Cake 1kg (₹699)",
+        "Red Velvet Cake 1kg (₹749)",
+        "Choco Truffle Cake 1kg (₹649)",
+        "Pineapple Pastry 6 pcs (₹420)",
+        "Cupcakes Box 12 pcs (₹540)",
+    ],
+    "salon": [
+        "Gents Haircut + Beard Trim (₹249)",
+        "Ladies Haircut + Blow Dry (₹599)",
+        "Facial Cleanup (₹899)",
+        "Bridal Makeup Trial (₹2,499)",
+        "Hair Spa + Keratin (₹1,799)",
+    ],
+    "gym": [
+        "Quarterly Membership (₹3,000)",
+        "Annual Membership (₹9,999)",
+        "Personal Trainer 12 sessions (₹4,500)",
+        "Diet Plan Add-on (₹999)",
+        "Free Trial Class (₹0)",
+    ],
+    "coaching": [
+        "Class 9–10 Maths+Science (₹900/mo)",
+        "Commerce 11–12 Accounts (₹1,200/mo)",
+        "Class 6–8 All subjects (₹700/mo)",
+        "Foundation Course (₹1,500/mo)",
+        "Scholarship Test (FREE)",
+    ],
 }
 
 # Static delivery slots (no external deps — just text)
@@ -236,28 +493,9 @@ DELIVERY_SLOTS = ["Subah 9–12", "Dopahar 12–4", "Shaam 4–8"]
 
 def demo_menu(kind):
     """Step 0: biz type -> show sample items."""
-    if kind == "bakery":
-        items = "\n".join(
-            f"{i}. {n}"
-            for i, n in enumerate([
-                "Black Forest Cake 1kg (₹699)",
-                "Red Velvet Cake 1kg (₹749)",
-                "Choco Truffle Cake 1kg (₹649)",
-                "Pineapple Pastry 6 pcs (₹420)",
-                "Cupcakes Box 12 pcs (₹540)",
-            ], 1)
-        )
-    else:
-        items = "\n".join(
-            f"{i}. {n}"
-            for i, n in enumerate([
-                "Gents Haircut + Beard Trim (₹249)",
-                "Ladies Haircut + Blow Dry (₹599)",
-                "Facial Cleanup (₹899)",
-                "Bridal Makeup Trial (₹2,499)",
-                "Hair Spa + Keratin (₹1,799)",
-            ], 1)
-        )
+    items = "\n".join(
+        f"{i}. {n}" for i, n in enumerate(DEMO_ITEMS.get(kind, DEMO_ITEMS["salon"]), 1)
+    )
     return (
         f"{DEMO_KINDS[kind]}\n"
         "\n"
@@ -287,7 +525,7 @@ def demo_confirm(state):
         "   Real order nahi hoga — bas dikhaiye.\n"
         "\n"
         "Chahiye apne business ke liye aisa bot?\n"
-        "Setup me 1 din lagta hai — ₹1,999 one-time + ₹499/mo maintenance.\n"
+        "Setup me 1 din lagta hai — ₹1,999 one-time + ₹1,499/month.\n"
         "DM karo, kal tak live! 🚀"
     )
 
@@ -298,7 +536,7 @@ def demo_step(text, chat_id):
 
     if low == "/cancel":
         DEMO_STATE.pop(chat_id, None)
-        return "❌ Demo cancel ho gaya. /bakery ya /salon se naye shuru kar sakte ho."
+        return "❌ Demo cancel ho gaya. /tiffin /bakery /salon /gym /coaching se naye shuru kar sakte ho."
 
     # Step 1: choose item
     if st is None:
@@ -366,13 +604,10 @@ def demo_step(text, chat_id):
     return None
 
 def demo_command(text, chat_id=None):
-    """/bakery or /salon -> start demo flow + init state machine."""
-    low = (text or "").strip().lower()
-    if low == "/bakery":
-        kind = "bakery"
-    elif low == "/salon":
-        kind = "salon"
-    else:
+    """/tiffin /bakery /salon /gym /coaching -> start demo flow."""
+    low = (text or "").strip().lower().strip("/")
+    kind = low if low in DEMO_KINDS else None
+    if kind is None:
         return None
     if chat_id is not None:
         DEMO_STATE[chat_id] = {
@@ -438,7 +673,7 @@ def main():
                 if r is None:
                     r = handle(text)
                 if r is None:
-                    r = reply_natural(text)
+                    r = reply_natural(text, chat)
             if r is None:
                 r = ("👋 Main sab sawaalon ka jawab deta hoon!\n\n"
                      "Try: /deals  •  /price <product>\n"

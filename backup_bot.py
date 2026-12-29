@@ -56,7 +56,7 @@ def main():
             if r is None:
                 r = bot.handle(text)
             if r is None:
-                r = bot.reply_natural(text)
+                r = bot.reply_natural(text, chat)
         if r is None:
             r = FALLBACK
         try:

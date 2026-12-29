@@ -13,6 +13,8 @@ on:
     paths:
       - ".github/workflows/poller.yml"
       - "poller.py"
+      - "bot.py"
+      - "backup_bot.py"
   # bonus recovery: agar chain kabhi toote toh hourly schedule se wapas
   # (schedule events abhi GitHub bug se drop ho rahe hain - fix hone pe ye layer ON)
   schedule:
@@ -24,7 +26,8 @@ permissions:
 
 concurrency:
   group: demo-bot-poller
-  cancel-in-progress: false   # purana chain step khatam hone do, overlap nahi
+  # true = naya code push karte hi purana run cancel + fresh start (instant deploy)
+  cancel-in-progress: true
 
 jobs:
   poll:
