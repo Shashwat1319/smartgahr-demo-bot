@@ -1,0 +1,35 @@
+# Demo bot 24/7 LONG-POLLER (Level 3-D, Dec 29 2026)
+# Instant replies laptop-band pe bhi: 330-min continuous long-poll job,
+# end me GITHUB_TOKEN se khud ko dispatch = infinite chain (NO cron needed).
+# Public repo = unlimited free minutes.
+name: demo-bot-poller-247
+
+on:
+  workflow_dispatch:
+  # bonus recovery: agar chain kabhi toote toh hourly schedule se wapas
+  # (schedule events abhi GitHub bug se drop ho rahe hain - fix hone pe ye layer ON)
+  schedule:
+    - cron: "23,53 * * * *"
+
+permissions:
+  actions: write      # khud ko workflow_dispatch karne ke liye
+  contents: read
+
+concurrency:
+  group: demo-bot-poller
+  cancel-in-progress: false   # purana chain step khatam hone do, overlap nahi
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    env:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      POLL_REPO: ${{ github.repository }}
+      POLL_WORKFLOW: poller.yml
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Long-poll loop (self-chains every 330 min)
+        run: python3 poller.py
