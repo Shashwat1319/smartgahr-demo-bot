@@ -6,6 +6,13 @@ name: demo-bot-poller-247
 
 on:
   workflow_dispatch:
+  # push-trigger = API rate-limit fallback: ek commit push karo = poller start
+  # (demo-bot me pushes rare hain = mostly manual launch button ka kaam karta hai)
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/poller.yml"
+      - "poller.py"
   # bonus recovery: agar chain kabhi toote toh hourly schedule se wapas
   # (schedule events abhi GitHub bug se drop ho rahe hain - fix hone pe ye layer ON)
   schedule:
