@@ -1,0 +1,23 @@
+# Demo bot CLOUD BACKUP (Level 3-C, Dec 29 2026)
+# Local bot.py = primary (2s reply). Ye cron = sirf tab jawab deta hai jab
+# local down ho (409 = local alive = instant skip = ~5s runtime).
+name: demo-bot-backup
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Poll + reply (skip if local alive)
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: python backup_bot.py
